@@ -1,0 +1,118 @@
+--================ SERVICES =================
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local player = Players.LocalPlayer
+local char = player.Character or player.CharacterAdded:Wait()
+local hrp = char:WaitForChild("HumanoidRootPart")
+
+--================ BUY ITEMS =================
+local BuyItem = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("BuyItem")
+
+local ItemsToBuy = {
+	"WendaSlapStick",
+	"CoilCombo",
+	"RaddySlapStick",
+	"LazerGun",
+	"OrenSlapStick",
+	"PinkiSlapStick",
+	"BeeLauncher",
+	"GravityCoil",
+	"SimonSlapStick",
+	"SpeedCoil",
+	"BasicSlapStick",
+	"Trap"
+}
+
+--================ AUTO COLLECT =================
+local AutoCollect = false
+local CollectRadius = 35
+local CollectDelay = 0.3
+
+--================ GUI =================
+local ScreenGui = Instance.new("ScreenGui", player.PlayerGui)
+ScreenGui.ResetOnSpawn = false
+
+local MainFrame = Instance.new("Frame", ScreenGui)
+MainFrame.Size = UDim2.new(0, 280, 0, 210)
+MainFrame.Position = UDim2.new(0, 20, 0.5, -105)
+MainFrame.BackgroundColor3 = Color3.fromRGB(20,20,30)
+MainFrame.BorderSizePixel = 0
+MainFrame.Active = true
+MainFrame.Draggable = true
+Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0,14)
+
+local Title = Instance.new("TextLabel", MainFrame)
+Title.Size = UDim2.new(1,0,0,35)
+Title.BackgroundTransparency = 1
+Title.Text = "🌙 Brainrot Menu"
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 15
+Title.TextColor3 = Color3.fromRGB(180,180,255)
+
+--================ BUTTONS =================
+
+-- Auto Collect
+local CollectBtn = Instance.new("TextButton", MainFrame)
+CollectBtn.Size = UDim2.new(1,-20,0,35)
+CollectBtn.Position = UDim2.new(0,10,0,45)
+CollectBtn.Text = "Auto Collect : OFF"
+CollectBtn.Font = Enum.Font.GothamBold
+CollectBtn.TextSize = 13
+CollectBtn.TextColor3 = Color3.new(1,1,1)
+CollectBtn.BackgroundColor3 = Color3.fromRGB(160,60,60)
+Instance.new("UICorner", CollectBtn).CornerRadius = UDim.new(0,10)
+
+-- Buy All Items
+local BuyBtn = Instance.new("TextButton", MainFrame)
+BuyBtn.Size = UDim2.new(1,-20,0,35)
+BuyBtn.Position = UDim2.new(0,10,0,90)
+BuyBtn.Text = "🛒 Buy All Items"
+BuyBtn.Font = Enum.Font.GothamBold
+BuyBtn.TextSize = 13
+BuyBtn.TextColor3 = Color3.new(1,1,1)
+BuyBtn.BackgroundColor3 = Color3.fromRGB(90,90,170)
+Instance.new("UICorner", BuyBtn).CornerRadius = UDim.new(0,10)
+
+--================ AUTO COLLECT LOOP =================
+task.spawn(function()
+	while true do
+		if AutoCollect then
+			for _,v in pairs(workspace:GetDescendants()) do
+				if not AutoCollect then break end
+				if v:IsA("BasePart") and v.Name:lower():find("collect") then
+					if (hrp.Position - v.Position).Magnitude <= CollectRadius then
+						hrp.CFrame = v.CFrame + Vector3.new(0,3,0)
+						task.wait(CollectDelay)
+					end
+				end
+			end
+		end
+		task.wait(1)
+	end
+end)
+
+--================ BUTTON LOGIC =================
+
+CollectBtn.MouseButton1Click:Connect(function()
+	AutoCollect = not AutoCollect
+	CollectBtn.Text = "Auto Collect : " .. (AutoCollect and "ON" or "OFF")
+	CollectBtn.BackgroundColor3 =
+		AutoCollect and Color3.fromRGB(70,180,120) or Color3.fromRGB(160,60,60)
+end)
+
+BuyBtn.MouseButton1Click:Connect(function()
+	BuyBtn.Text = "⏳ Buying..."
+	BuyBtn.Active = false
+
+	for _,item in ipairs(ItemsToBuy) do
+		pcall(function()
+			BuyItem:InvokeServer(item)
+		end)
+		task.wait(0.25)
+	end
+
+	BuyBtn.Text = "✅ Done"
+	task.wait(1.5)
+	BuyBtn.Text = "🛒 Buy All Items"
+	BuyBtn.Active = true
+end)
